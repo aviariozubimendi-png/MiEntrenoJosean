@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111827">
+<title>Mi Entreno Josean</title>
+<style>
+:root{--bg:#f4f6f8;--card:#fff;--text:#111827;--muted:#6b7280;--line:#d1d5db;--accent:#2563eb;--ok:#15803d;--warn:#b45309;--danger:#b91c1c}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);color:var(--text)}
+.wrap{max-width:980px;margin:auto;padding:14px}.top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+h1{font-size:25px;margin:4px 0 2px}.sub{color:var(--muted);font-size:14px;margin-bottom:14px}.sync{font-size:12px;padding:6px 9px;border-radius:999px;background:#fff;border:1px solid var(--line)}
+.sync.ok{color:var(--ok);border-color:#86efac}.sync.bad{color:var(--danger);border-color:#fca5a5}.tabs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+button{min-height:48px;border-radius:12px;border:1px solid var(--line);font-size:16px;font-weight:700;background:#fff;color:var(--text);padding:10px 14px;cursor:pointer}
+button.active,.primary{background:var(--accent);color:#fff;border-color:var(--accent)}.primary{width:100%;margin-top:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+label{font-size:13px;font-weight:700;color:#374151}input{width:100%;min-height:48px;margin-top:5px;border:1px solid var(--line);border-radius:11px;background:#fff;padding:9px 11px;font-size:18px}
+.row{display:flex;gap:10px;align-items:end;flex-wrap:wrap}.grow{flex:1;min-width:170px}.status{margin-top:10px;padding:12px;border-radius:12px;background:#f9fafb;border:1px solid var(--line)}
+.statusTop{display:flex;justify-content:space-between;gap:12px;align-items:center}.pct{font-size:27px;font-weight:800}.track{height:13px;border-radius:999px;background:#e5e7eb;overflow:hidden;margin-top:8px}
+.bar{height:100%;width:0;background:var(--ok);transition:width .2s}.statusText{margin-top:7px;font-size:14px;font-weight:700}.summary{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{background:#f9fafb;border-radius:12px;padding:10px;text-align:center;border:1px solid #e5e7eb}.stat b{display:block;font-size:21px}.stat span{font-size:12px;color:var(--muted)}
+.history{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:790px;font-size:13px}th,td{padding:9px 7px;border-bottom:1px solid #e5e7eb;text-align:left;white-space:nowrap}th{color:var(--muted)}
+.message{font-size:14px;font-weight:700;margin-top:8px;min-height:20px}.footer{font-size:12px;color:var(--muted);padding:4px 2px 18px}.connectBox{text-align:center;padding:20px}.hidden{display:none!important}
+@media(max-width:620px){.wrap{padding:10px}.grid{grid-template-columns:1fr}.summary{grid-template-columns:repeat(3,1fr)}.stat b{font-size:18px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="top"><div><h1>Mi Entreno</h1><div class="sub">Cinta y bicicleta · historial sincronizado con Dropbox</div></div><div id="syncState" class="sync">Dropbox sin conectar</div></div>
+
+<div id="connectCard" class="card connectBox">
+<b>Conectar Mi Entreno con Dropbox</b>
+<p class="sub">Solo tendrás que autorizar este dispositivo una vez.</p>
+<button id="connectDropbox" class="primary" type="button">CONECTAR DROPBOX</button>
+<div id="authMsg" class="message"></div>
+</div>
+
+<main id="app" class="hidden">
+<div class="tabs"><button id="tabCinta" class="active" type="button">🚶 CINTA</button><button id="tabBici" type="button">🚴 BICI</button></div>
+
+<div class="card">
+<div class="grid">
+<label>Fecha<input id="fecha" type="date"></label>
+<label>Tiempo (min)<input id="tiempo" type="number" min="1" value="30"></label>
+<label>Distancia (km)<input id="distancia" type="number" min="0" step="0.01" value="2.50"></label>
+<label>Velocidad media (km/h)<input id="velocidad" type="number" min="0" step="0.1" value="5.0"></label>
+<label>Calorías<input id="calorias" type="number" min="0" value="180"></label>
+<label id="extraLabel">Inclinación (%) <input id="extra" type="number" min="0" step="0.5" value="0"></label>
+<label>Pulso máximo alcanzado (ppm)<input id="pulso" type="number" min="30" max="250" value="110"></label>
+<label>Límite cardio (ppm)<input id="fcmax" type="number" min="50" max="250" value="150"></label>
+</div>
+<div class="status"><div class="statusTop"><span>Carga respecto al límite</span><span id="pct" class="pct">73%</span></div><div class="track"><div id="bar" class="bar"></div></div><div id="statusText" class="statusText"></div></div>
+<button id="guardar" class="primary" type="button">GUARDAR Y SINCRONIZAR</button><div id="msg" class="message"></div>
+</div>
+
+<div class="card"><div class="row"><label class="grow">Límite cardio habitual<input id="fcHabitual" type="number" min="50" max="250" value="150"></label><button id="guardarFc" type="button">Guardar límite</button><button id="sincronizar" type="button">↻ Sincronizar ahora</button></div></div>
+
+<div class="card"><div class="summary"><div class="stat"><b id="sSesiones">0</b><span>sesiones</span></div><div class="stat"><b id="sMin">0</b><span>minutos</span></div><div class="stat"><b id="sKm">0,0</b><span>km</span></div></div>
+<div class="summary" style="margin-top:8px"><div class="stat"><b id="semSes">0</b><span>sesiones semana</span></div><div class="stat"><b id="semKm">0,0</b><span>km semana</span></div><div class="stat"><b id="mesKm">0,0</b><span>km mes</span></div></div></div>
+
+<div class="card"><b>Historial</b><div id="empty" class="sub" style="margin-top:8px">Todavía no hay entrenamientos guardados.</div><div class="history"><table id="table" style="display:none"><thead><tr><th>Fecha</th><th>Tipo</th><th>Min</th><th>Km</th><th>Vel.</th><th>Kcal</th><th>Incl./Res.</th><th>Pulso</th><th>%</th><th></th></tr></thead><tbody id="tbody"></tbody></table></div>
+<div class="row" style="margin-top:10px"><button id="exportCsv" type="button">Exportar CSV</button><button id="disconnect" type="button">Desconectar este dispositivo</button></div></div>
+<div class="footer">Datos en Dropbox: <b>entrenamientos.json</b> dentro de la carpeta de la aplicación.</div>
+</main>
+</div>
+
+<script>
+(function(){
+"use strict";
+const APP_KEY="qifwg8x3rw9ikwc";
+const REDIRECT_URI="https://aviariozubimendi-png.github.io/MiEntrenoJosean/";
+const DATA_PATH="/entrenamientos.json";
+const LS_REFRESH="mientreno_dropbox_refresh_v1",LS_VERIFIER="mientreno_pkce_verifier",LS_STATE="mientreno_oauth_state";
+const $=id=>document.getElementById(id);
+let modo="Cinta",sesiones=[],config={fcmax:150},accessToken="",accessExpires=0;
+
+function hoyISO(){const d=new Date(),p=n=>String(n).padStart(2,"0");return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())}
+$("fecha").value=hoyISO();
+function setSync(t,ok=false,bad=false){const e=$("syncState");e.textContent=t;e.className="sync"+(ok?" ok":"")+(bad?" bad":"")}
+function b64url(bytes){let s="";bytes.forEach(b=>s+=String.fromCharCode(b));return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")}
+function randomString(n=64){return b64url(crypto.getRandomValues(new Uint8Array(n))).slice(0,n)}
+async function sha256base64url(txt){const hash=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(txt));return b64url(new Uint8Array(hash))}
+async function startOAuth(){const verifier=randomString(64),state=randomString(24),challenge=await sha256base64url(verifier);localStorage.setItem(LS_VERIFIER,verifier);localStorage.setItem(LS_STATE,state);
+ const u=new URL("https://www.dropbox.com/oauth2/authorize");u.searchParams.set("client_id",APP_KEY);u.searchParams.set("response_type","code");u.searchParams.set("redirect_uri",REDIRECT_URI);u.searchParams.set("code_challenge",challenge);u.searchParams.set("code_challenge_method","S256");u.searchParams.set("token_access_type","offline");u.searchParams.set("state",state);location.href=u.toString()}
+async function finishOAuth(code,state){const verifier=localStorage.getItem(LS_VERIFIER),expected=localStorage.getItem(LS_STATE);if(!verifier||state!==expected)throw new Error("No se pudo validar el inicio de sesión.");
+ const body=new URLSearchParams({code,grant_type:"authorization_code",client_id:APP_KEY,redirect_uri:REDIRECT_URI,code_verifier:verifier});
+ const r=await fetch("https://api.dropboxapi.com/oauth2/token",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body});const j=await r.json();if(!r.ok)throw new Error(j.error_description||"Dropbox rechazó la autorización.");
+ if(j.refresh_token)localStorage.setItem(LS_REFRESH,j.refresh_token);accessToken=j.access_token;accessExpires=Date.now()+(Number(j.expires_in||14400)-60)*1000;localStorage.removeItem(LS_VERIFIER);localStorage.removeItem(LS_STATE);history.replaceState({},document.title,REDIRECT_URI)}
+async function getAccessToken(){if(accessToken&&Date.now()<accessExpires)return accessToken;const refresh=localStorage.getItem(LS_REFRESH);if(!refresh)throw new Error("NO_AUTH");
+ const body=new URLSearchParams({grant_type:"refresh_token",refresh_token:refresh,client_id:APP_KEY});const r=await fetch("https://api.dropboxapi.com/oauth2/token",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body});const j=await r.json();if(!r.ok)throw new Error("Vuelve a conectar Dropbox.");accessToken=j.access_token;accessExpires=Date.now()+(Number(j.expires_in||14400)-60)*1000;return accessToken}
+async function apiDownload(){const token=await getAccessToken();const r=await fetch("https://content.dropboxapi.com/2/files/download",{method:"POST",headers:{"Authorization":"Bearer "+token,"Dropbox-API-Arg":JSON.stringify({path:DATA_PATH})}});if(r.status===409)return null;if(!r.ok)throw new Error("No se pudieron leer los datos de Dropbox.");return await r.json()}
+async function apiUpload(data){const token=await getAccessToken();const r=await fetch("https://content.dropboxapi.com/2/files/upload",{method:"POST",headers:{"Authorization":"Bearer "+token,"Content-Type":"application/octet-stream","Dropbox-API-Arg":JSON.stringify({path:DATA_PATH,mode:"overwrite",autorename:false,mute:true,strict_conflict:false})},body:JSON.stringify(data,null,2)});if(!r.ok)throw new Error("No se pudieron guardar los datos en Dropbox.")}
+function normalizar(d){if(!d||typeof d!=="object")return{version:1,config:{fcmax:150},sesiones:[]};return{version:1,config:{fcmax:Number(d.config&&d.config.fcmax)||150},sesiones:Array.isArray(d.sesiones)?d.sesiones:[]}}
+function mergeSesiones(a,b){const m=new Map();[...(a||[]),...(b||[])].forEach(s=>{if(s&&s.id)m.set(s.id,s)});return[...m.values()].sort((x,y)=>(x.fecha+" "+(x.creado||"")).localeCompare(y.fecha+" "+(y.creado||"")))}
+async function syncFromDropbox(){setSync("Sincronizando…");let remote=await apiDownload();if(remote===null){remote={version:1,config:{fcmax:config.fcmax},sesiones:[]};await apiUpload(remote)}remote=normalizar(remote);sesiones=mergeSesiones(sesiones,remote.sesiones);config=remote.config||config;$("fcHabitual").value=config.fcmax;$("fcmax").value=config.fcmax;render();cardio();setSync("✓ Dropbox sincronizado",true)}
+async function saveAll(){const remote=normalizar((await apiDownload())||{});sesiones=mergeSesiones(remote.sesiones,sesiones);await apiUpload({version:1,updated:new Date().toISOString(),config,sesiones});setSync("✓ Dropbox sincronizado",true);render()}
+function uuid(){return crypto.randomUUID?crypto.randomUUID():Date.now()+"-"+Math.random().toString(36).slice(2)}
+function setModo(m){modo=m;$("tabCinta").classList.toggle("active",m==="Cinta");$("tabBici").classList.toggle("active",m==="Bici");$("extraLabel").firstChild.nodeValue=m==="Cinta"?"Inclinación (%) ":"Resistencia (nivel) "}
+function cardio(){const p=Math.max(0,Number($("pulso").value)||0),m=Math.max(1,Number($("fcmax").value)||1),pc=Math.round(p/m*100);$("pct").textContent=pc+"%";$("bar").style.width=Math.min(100,Math.max(0,pc))+"%";if(pc>=100){$("bar").style.background="var(--danger)";$("statusText").textContent="⚠ Has alcanzado o superado el límite configurado."}else if(pc>=90){$("bar").style.background="var(--warn)";$("statusText").textContent="⚠ Estás muy cerca del límite configurado."}else if(pc>=70){$("bar").style.background="var(--accent)";$("statusText").textContent="Zona de trabajo moderada/alta respecto a tu límite."}else{$("bar").style.background="var(--ok)";$("statusText").textContent="Dentro del límite configurado."}}
+function parseDate(s){const [y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d,12)}function lunesDe(d){const x=new Date(d),day=(x.getDay()+6)%7;x.setHours(0,0,0,0);x.setDate(x.getDate()-day);return x}function fmt(n,d=1){return Number(n||0).toFixed(d).replace(".",",")}
+function render(){const body=$("tbody");body.innerHTML="";$("table").style.display=sesiones.length?"table":"none";$("empty").style.display=sesiones.length?"none":"block";let min=0,km=0;
+ sesiones.slice().reverse().forEach(s=>{min+=Number(s.tiempo)||0;km+=Number(s.distancia)||0;const tr=document.createElement("tr");[s.fecha,s.modo,s.tiempo,fmt(s.distancia,2),fmt(s.velocidad,1),s.calorias,s.extra,s.pulso+" ppm",s.pct+"%"].forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.appendChild(td)});
+ const td=document.createElement("td"),b=document.createElement("button");b.type="button";b.textContent="Eliminar";b.style.minHeight="36px";b.style.fontSize="12px";b.addEventListener("click",async()=>{if(!confirm("¿Eliminar este entrenamiento?"))return;sesiones=sesiones.filter(x=>x.id!==s.id);await apiUpload({version:1,updated:new Date().toISOString(),config,sesiones});render()});td.appendChild(b);tr.appendChild(td);body.appendChild(tr)});
+ $("sSesiones").textContent=sesiones.length;$("sMin").textContent=min;$("sKm").textContent=fmt(km,1);const now=new Date(),lunes=lunesDe(now),mes=now.getMonth(),anio=now.getFullYear();const sem=sesiones.filter(s=>parseDate(s.fecha)>=lunes),mens=sesiones.filter(s=>{const d=parseDate(s.fecha);return d.getMonth()===mes&&d.getFullYear()===anio});$("semSes").textContent=sem.length;$("semKm").textContent=fmt(sem.reduce((a,s)=>a+(Number(s.distancia)||0),0),1);$("mesKm").textContent=fmt(mens.reduce((a,s)=>a+(Number(s.distancia)||0),0),1)}
+$("connectDropbox").addEventListener("click",()=>startOAuth().catch(e=>$("authMsg").textContent=e.message));$("tabCinta").addEventListener("click",()=>setModo("Cinta"));$("tabBici").addEventListener("click",()=>setModo("Bici"));$("pulso").addEventListener("input",cardio);$("fcmax").addEventListener("input",cardio);
+$("guardar").addEventListener("click",async()=>{try{$("msg").textContent="Guardando y sincronizando…";const fc=Math.max(50,Math.min(250,Number($("fcmax").value)||config.fcmax||150)),p=Math.max(0,Number($("pulso").value)||0);config.fcmax=fc;sesiones.push({id:uuid(),creado:new Date().toISOString(),fecha:$("fecha").value||hoyISO(),modo,tiempo:Math.max(1,Number($("tiempo").value)||1),distancia:Math.max(0,Number($("distancia").value)||0),velocidad:Math.max(0,Number($("velocidad").value)||0),calorias:Math.max(0,Number($("calorias").value)||0),extra:Math.max(0,Number($("extra").value)||0),pulso:p,fcmax:fc,pct:Math.round(p/fc*100)});await saveAll();$("msg").textContent="✓ Entrenamiento guardado y sincronizado."}catch(e){$("msg").textContent=e.message}});
+$("guardarFc").addEventListener("click",async()=>{config.fcmax=Math.max(50,Math.min(250,Number($("fcHabitual").value)||150));$("fcmax").value=config.fcmax;cardio();try{await saveAll();$("msg").textContent="✓ Límite guardado y sincronizado."}catch(e){$("msg").textContent=e.message}});
+$("sincronizar").addEventListener("click",async()=>{try{await syncFromDropbox();$("msg").textContent="✓ Datos actualizados."}catch(e){$("msg").textContent=e.message}});
+$("disconnect").addEventListener("click",()=>{localStorage.removeItem(LS_REFRESH);location.reload()});
+$("exportCsv").addEventListener("click",()=>{const rows=[["Fecha","Tipo","Minutos","Km","Velocidad","Calorias","Inclinacion_Resistencia","Pulso_max","Limite_cardio","Porcentaje"]];sesiones.forEach(s=>rows.push([s.fecha,s.modo,s.tiempo,s.distancia,s.velocidad,s.calorias,s.extra,s.pulso,s.fcmax,s.pct]));const csv=rows.map(r=>r.map(v=>'"'+String(v??"").replaceAll('"','""')+'"').join(";")).join("\n");const blob=new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="Mi_Entreno_Historial.csv";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)});
+async function init(){setModo("Cinta");cardio();const q=new URLSearchParams(location.search),code=q.get("code"),state=q.get("state");try{if(code){$("authMsg").textContent="Terminando conexión con Dropbox…";await finishOAuth(code,state)}if(localStorage.getItem(LS_REFRESH)){$("connectCard").classList.add("hidden");$("app").classList.remove("hidden");await syncFromDropbox();return}}catch(e){$("authMsg").textContent=e.message;setSync("Dropbox sin conectar",false,true)}$("connectCard").classList.remove("hidden");$("app").classList.add("hidden")}
+init();
+})();
+</script>
+</body>
+</html>
