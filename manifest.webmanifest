@@ -1,7 +1,7 @@
 {
-  "name": "Mi Entreno Josean",
+  "name": "Mi Entreno Familia",
   "short_name": "Mi Entreno",
-  "description": "Registro de entrenamientos de cinta y bicicleta sincronizado con Dropbox.",
+  "description": "Actividad, peso y seguimiento de salud familiar sincronizado con Dropbox.",
   "id": "/MiEntrenoJosean/",
   "start_url": "/MiEntrenoJosean/",
   "scope": "/MiEntrenoJosean/",
