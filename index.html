@@ -46,7 +46,7 @@
 const APP_KEY="qifwg8x3rw9ikwc",REDIRECT="https://aviariozubimendi-png.github.io/MiEntrenoJosean/",PATH="/familia-datos.json";
 const P={josean:{name:"Josean",uro:true},marga:{name:"Marga",uro:false},conchi:{name:"Conchi",uro:false},eli:{name:"Eli",uro:false},julen:{name:"Julen",uro:false}};
 const $=id=>document.getElementById(id);let p=null,d=null,token="",exp=0,current="";
-const tkey=id=>"mifam_refresh_"+id,V="mifam_verifier",S="mifam_state",OP="mifam_oauth_profile";
+const tkey=id=>"mifam_refresh_"+(id==="conchi"?"josean":id),V="mifam_verifier",S="mifam_state",OP="mifam_oauth_profile";
 function blank(){return{version:1,profile:p.name,activity:[],weight:[],health:[],urostomy:[],reminders:[]}}
 function localDT(){const x=new Date(),z=n=>String(n).padStart(2,"0");return`${x.getFullYear()}-${z(x.getMonth()+1)}-${z(x.getDate())}T${z(x.getHours())}:${z(x.getMinutes())}`}
 function uid(){return crypto.randomUUID?crypto.randomUUID():Date.now()+"-"+Math.random().toString(36).slice(2)}
